@@ -1,8 +1,8 @@
 # react-jsonschema-form v7 upgrade guide for @rjsf/react-bootstrap
 
-> Every v7 breaking change that applies to a user of `@rjsf/react-bootstrap`: the entries for `@rjsf/react-bootstrap` and for `*`, `@rjsf/core` and `@rjsf/utils`. 321 entries.
+> Every v7 breaking change that applies to a user of `@rjsf/react-bootstrap`: the entries for `@rjsf/react-bootstrap` and for `*`, `@rjsf/core` and `@rjsf/utils`. 328 entries.
 
-First list the `uses` and `schema` values your project doesn't have, leaving out any you can't rule out. An entry applies to you unless one of these holds: your package.json has none of its `packages` (`*` is every `@rjsf/*` package, and every user has `@rjsf/core` and `@rjsf/utils`); it doesn't list `form` (every user) and every one of its `uses` is on your list; or it lists `schema` values and every one of them is on your list (an empty `schema`, shown as `any`, never rules an entry out). The filtered page applies the same rule: everything in its filter bar starts selected, and deselecting a use or schema feature puts it on that list. Work through the sections in order. Each entry is listed under the heading of its first `affects` value, or under Deprecations when it has `deprecated: true`. An entry the codemod rewrites or reports has `codemod`, the name of the transform that does it; the codemod, `@rjsf/codemod`, isn't published yet. The index of every entry and combined file is https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/llms.txt.
+The entries start from the latest 6.x release, so upgrade to that first from a v6 prerelease or an older 6.x: the changelog lists what changed during 6.x, such as a required boolean with no `default` starting at `false` from 6.9.0. First list the `uses` and `schema` values your project doesn't have, leaving out any you can't rule out. An entry applies to you unless one of these holds: your package.json has none of its `packages` (`*` is every `@rjsf/*` package, and every user has `@rjsf/core` and `@rjsf/utils`); it doesn't list `form` (every user) and every one of its `uses` is on your list; or it lists `schema` values and every one of them is on your list (an empty `schema`, shown as `any`, never rules an entry out). The filtered page applies the same rule: everything in its filter bar starts selected, and deselecting a use or schema feature puts it on that list. Work through the sections in order. Each entry is listed under the heading of its first `affects` value, or under Deprecations when it has `deprecated: true`. An entry the codemod rewrites or reports has `codemod`, the name of the transform that does it. Run it with `npx @rjsf/codemod@next v7 src/`, adding `--css` with your stylesheets, such as `--css src/styles`, for the `css-classes` entries. `flag` only lists the code it finds in `rjsf-v7-report.json`, so make those changes yourself. The index of every entry and combined file is https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/llms.txt.
 
 ## Installation and build
 
@@ -154,7 +154,7 @@ Most deep imports name something the package root exports too, so import it from
 +import { getUiOptions } from '@rjsf/utils';
 ```
 
-`@rjsf/core` now exports `GridType`, `Operators`, `LAYOUT_GRID_OPTION`, `LAYOUT_GRID_UI_OPTION` and the `GridProps`, `GridSchemaType`, `LayoutGridSchemaType` and `LayoutGridFieldProps` types, which only `lib/components/fields/LayoutGridField.js` used to export. `@rjsf/utils` now exports `getMatchingPatternProperties()`, which only `lib/schema/retrieveSchema.js` used to export. `Label` from `lib/components/templates/FieldTemplate/Label.js` is exported as `FieldLabel`, see [core's Label is exported as FieldLabel](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/label-is-exported-as-fieldlabel.md). The root exports some other `@rjsf/core` components under their template or field names: `DescriptionField` as `DescriptionFieldTemplate`, `ErrorList` as `ErrorListTemplate`, `TitleField` as `TitleFieldTemplate`, `UnsupportedField` as `UnsupportedFieldTemplate`, and `AnyOfField` from `lib/components/fields/MultiSchemaField.js` as `MultiSchemaField`.
+`@rjsf/core` now exports `GridType`, `Operators`, `LAYOUT_GRID_OPTION`, `LAYOUT_GRID_UI_OPTION` and the `GridProps`, `GridSchemaType`, `LayoutGridSchemaType` and `LayoutGridFieldProps` types, which only `lib/components/fields/LayoutGridField.js` used to export. `@rjsf/utils` now exports `getMatchingPatternProperties()`, which only `lib/schema/retrieveSchema.js` used to export, and exports the default of `lib/constIsAjvDataReference.js` as `constIsDataReference()`, which returns `true` for a `const` shaped as `{ $data: '…' }` on a schema with no `type`, where v6 returned `false`. `Label` from `lib/components/templates/FieldTemplate/Label.js` is exported as `FieldLabel`, see [core's Label is exported as FieldLabel](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/label-is-exported-as-fieldlabel.md). The root exports some other `@rjsf/core` components under their template or field names: `DescriptionField` as `DescriptionFieldTemplate`, `ErrorList` as `ErrorListTemplate`, `TitleField` as `TitleFieldTemplate`, `UnsupportedField` as `UnsupportedFieldTemplate`, and `AnyOfField` from `lib/components/fields/MultiSchemaField.js` as `MultiSchemaField`.
 
 These have no import path any more:
 
@@ -2919,13 +2919,41 @@ Destructure `rawHelp` out of the props you spread onto a DOM node. React warns a
 - A custom `FieldTemplate` in your code that tests `displayLabel` before rendering the label, `description` or `rawDescription`, or reads `ui:description` or `ui:help` from the `uiSchema` to decide what to render.
 - A custom `FieldTemplate` that draws the `*` from `required`, or gives its label `htmlFor={id}`.
 - A custom `ObjectFieldTemplate` or `ArrayFieldTemplate` that reads `required` for anything other than marking its heading.
-- On the rendered page, descriptions your template used to show are missing under `@rjsf/mui`, `@rjsf/fluentui-rc`, `@rjsf/chakra-ui` or `@rjsf/mantine`, or a description, help text or error list shows twice.
+- On the rendered page, labels or descriptions your template used to show are missing under `@rjsf/mui`, `@rjsf/fluentui-rc`, `@rjsf/chakra-ui` or `@rjsf/mantine`, or a description, help text or error list shows twice.
 
 #### Change
 
 Each field now reaches its template with a `presentation` plan that says who draws its label, description, help and errors; see [displayLabel, rawErrors, hideLabel and getDisplayLabel are deprecated for the field plan](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/display-label-raw-errors-hide-label-deprecated.md).
 
 `displayLabel` is now true only where the template draws the label. In a theme whose widgets draw their own label, as `@rjsf/mui`'s, `@rjsf/fluentui-rc`'s, `@rjsf/chakra-ui`'s and `@rjsf/mantine`'s do, it is false for nearly every field, so a custom `FieldTemplate` there should no longer gate the description on it. Decide whether to draw the label through [`templateDrawsLabel()`](https://rjsf-team.github.io/react-jsonschema-form/docs/api-reference/utility-functions#templatedrawslabel), which reads the plan and falls back to `displayLabel` only for a template rendered without one.
+
+Those themes' plans leave the label to the widget, and some leave the description to it too, as `@rjsf/mui`'s does for its checkbox and `@rjsf/mantine`'s for every widget, so a template of yours that draws every label, beside a `BaseInputTemplate` or widgets of your own that draw none, shows no label for them. Hand their labels and descriptions to your template under the key of each widget that renders your component. For a `BaseInputTemplate` of yours, those are the `@rjsf/core` widgets the theme doesn't replace, and `@rjsf/mui`'s `TextareaWidget`, which renders through it. Under `@rjsf/mui` that is:
+
+```tsx skip-check
+const mine = { label: 'template', description: 'template' } as const;
+
+<Form
+  presentation={{
+    widgets: {
+      TextWidget: mine,
+      PasswordWidget: mine,
+      EmailWidget: mine,
+      URLWidget: mine,
+      UpDownWidget: mine,
+      DateWidget: mine,
+      DateTimeWidget: mine,
+      TimeWidget: mine,
+      ColorWidget: mine,
+      FileWidget: mine,
+      TextareaWidget: mine,
+    },
+  }}
+/>
+```
+
+Leave out `DateWidget` and `DateTimeWidget` where the form registers them from `@rjsf/mui/date-pickers`, whose pickers draw their own label. Leave out `TextareaWidget` under `@rjsf/fluentui-rc` and `@rjsf/chakra-ui`, and `UpDownWidget` too under `@rjsf/chakra-ui`, whose own widgets those are. Under `@rjsf/mantine` declare only `TextWidget`, `EmailWidget`, `URLWidget` and `UpDownWidget`, adding `errors: 'template'`, since the theme leaves their errors to its own `BaseInputTemplate`; see [A Mantine widget or template of your own draws errors as its registry key declares](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/mantine-custom-widgets-draw-errors-by-their-key.md). A widget you pass to `ui:widget` as a component has no key until you register it in the Form's `widgets`; see [A widget component given to ui:widget without a registry key gets the theme's default label plan](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/unregistered-widget-component-takes-theme-default-label.md).
+
+A `default` would hand them over for every widget, the theme's own included, so its checkbox would lose the label it draws beside the box. Declare `default` only where every widget the form renders is yours.
 
 `description` and `rawDescription`, `help` and `rawHelp`, and `errors` are handed to the template only where it draws them. Render them when they are present instead of deciding again from `displayLabel` or the `uiSchema`. `@rjsf/core`'s template checks [`templateDrawsDescription()`](https://rjsf-team.github.io/react-jsonschema-form/docs/api-reference/utility-functions#templatedrawsdescription) before the description, which reads the plan and falls back to `displayLabel` without one.
 
@@ -2958,7 +2986,7 @@ A template drawing the label gives it the `for` that [`templateLabelFor()`](http
 
 #### Verify
 
-- Each field shows its description, help and errors once, in every theme you use the template with.
+- Each field shows its label, description, help and errors once, in every theme you use the template with.
 - Your template's `*` matches `@rjsf/core`'s: none on a checkbox whose schema doesn't demand `true`, or on an empty group of checkboxes with no `minItems`.
 - A radio or checkboxes group's label has no `for`, and `getByRole('radiogroup', { name: 'Color' })` finds the group by the label's text.
 - A class or `aria-required` your `ObjectFieldTemplate` or `ArrayFieldTemplate` sets for a required field still applies to an object or array that is a required field's selected option.
@@ -3434,14 +3462,14 @@ First, change the ref's type. Use your form-data type in place of `MyData`:
 
 The same change applies to `createRef`. Then replace any access to class internals:
 
-| If your code uses…                      | Change it to…                                                                                                                                      |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `formRef.current.state.formData`        | `formRef.current.getFormData()`                                                                                                                    |
-| `.state.errorSchema` or `.state.errors` | Read `event.errorSchema` or `event.errors` in `onChange`/`onSubmit`.                                                                               |
-| `.setState(...)`                        | Call `.setFieldValue(path, value)`, or `.setFieldValue('', data)` to replace the whole value.                                                      |
-| `.state.schemaUtils`                    | Use `registry.schemaUtils` in a custom field, or create one with `createSchemaUtils({ validator }, schema)`.                                       |
-| `.state.registry`                       | Use the `registry` prop in a custom field, widget or template. Outside Form, use `buildRegistry(props, schemaUtils.getRootSchema(), schemaUtils)`. |
-| `.formElement`                          | Use `.reset()` if you need to reset the form. The handle does not expose the DOM element.                                                          |
+| If your code uses…                      | Change it to…                                                                                                                                                                                                              |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `formRef.current.state.formData`        | `formRef.current.getFormData()`                                                                                                                                                                                            |
+| `.state.errorSchema` or `.state.errors` | Read `event.errorSchema` or `event.errors` in `onChange`/`onSubmit`.                                                                                                                                                       |
+| `.setState(...)`                        | Call `.setFieldValue(path, value)`, or `.setFieldValue('', data)` to replace the whole value.                                                                                                                              |
+| `.state.schemaUtils`                    | Use `registry.schemaUtils` in a custom field, or create one with `createSchemaUtils({ validator }, schema)`.                                                                                                               |
+| `.state.registry`                       | Use the `registry` prop in a custom field, widget or template. Outside Form, use `buildRegistry(props, schemaUtils.getRootSchema(), schemaUtils)`.                                                                         |
+| `.formElement`                          | Call `.submit()` or `.reset()` for what you did through the element, such as `formElement.current.requestSubmit()`. The handle does not expose the DOM element; to reach it, give the Form an `id` and look it up by that. |
 
 For example, save the data using the handle and keep error information from events:
 
@@ -3867,7 +3895,7 @@ To reuse a single component, import it directly, as in `import { StringField } f
 - uses: `utils-api`, `custom-fields`, `custom-templates`
 - schema: `refs`
 - affects: `code`
-- related: [ui-definitions-keyed-by-ref-as-written](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/ui-definitions-keyed-by-ref-as-written.md), [make-all-references-absolute-removed](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/make-all-references-absolute-removed.md)
+- related: [ui-definitions-keyed-by-ref-as-written](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/ui-definitions-keyed-by-ref-as-written.md), [make-all-references-absolute-removed](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/make-all-references-absolute-removed.md), [recursive-and-dynamic-refs-read-as-refs](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/recursive-and-dynamic-refs-read-as-refs.md)
 - source: https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/get-root-schema-returns-the-schema-as-passed.md
 
 `createSchemaUtils()` used to rewrite every `$ref` of a 2020-12 root against its `$id`, and now keeps the root as passed. Read each `$ref` as written, and retrieve it with `schemaUtils.retrieveSchema()` to get the schema it names.
@@ -3907,7 +3935,7 @@ A `$ref` the rewrite left as written, because a validator would resolve the rewr
 
 #### Verify
 
-- `getRootSchema()` is `===` the schema you passed.
+- `getRootSchema()` is `===` the schema you passed, unless the schema holds a `$recursiveRef` or `$dynamicRef`; see [A schema holding $recursiveRef or $dynamicRef is read as one holding $refs](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/recursive-and-dynamic-refs-read-as-refs.md).
 - A nested resource's `$ref` retrieves that resource's definition.
 
 ### getUiOptions no longer returns a global required or the root's definitions and globalOptions
@@ -4930,6 +4958,53 @@ A custom validator that hands back another validator's `rawValidation()` drops i
 - The type checker accepts your `rawValidation()` calls and stored results.
 - Nothing changes at runtime.
 
+### A schema holding $recursiveRef or $dynamicRef is read as one holding $refs
+
+- packages: `@rjsf/core`, `@rjsf/utils`
+- uses: `custom-fields`, `custom-templates`, `utils-api`
+- schema: `refs`
+- affects: `code`, `data`
+- related: [get-root-schema-returns-the-schema-as-passed](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/get-root-schema-returns-the-schema-as-passed.md)
+- source: https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/recursive-and-dynamic-refs-read-as-refs.md
+
+`$recursiveRef` and `$dynamicRef` used to be ignored, so the field behind one rendered as unsupported. The form now resolves them and reads the root as a schema of `$ref`s. Remove code that resolved them itself, and read `$ref` where it read either keyword.
+
+#### Detect
+
+- In your schema: `$recursiveRef` under a root declaring draft 2019-09, `$dynamicRef` under one declaring draft 2020-12, or either under a root declaring no `$schema`.
+- On the rendered page: the field behind the reference showed `Unsupported field schema`, and now renders the fields of the schema it resolves to.
+- In your code: a custom field, widget or template that reads `schema.$recursiveRef`, `schema.$dynamicRef`, `$recursiveAnchor` or `$dynamicAnchor`, or that looks a nested `$id` or `$anchor` up in `registry.rootSchema`.
+- In your code or tests: `schemaUtils.getRootSchema()` or `registry.rootSchema` compared by identity with such a schema.
+- In your schema: such a reference whose anchor no subschema declares, such as `$dynamicRef: '#missing'`, which rendered as an unsupported field.
+- In your schema: an anchor that thousands of schemas bind, or many anchor names that two schemas on one path each bind, such as a generic with a dozen type parameters, which the form copies subschemas for, once for each combination of schemas binding them.
+- In your validator's options: a schema handed to it on its own, such as one in Ajv's `schemas` option, with a `$ref` to a nested `$id` or anchor of such a root.
+
+#### Change
+
+`createSchemaUtils()`, and so the form, resolves both keywords ([#5988](https://github.com/rjsf-team/react-jsonschema-form/issues/5988)). It reads a root holding one as a schema that means the same with `$ref`s alone, which [References resolved by the path](https://rjsf-team.github.io/react-jsonschema-form/docs/json-schema/definitions#references-resolved-by-the-path-recursiveref-and-dynamicref) describes. That schema is what `getRootSchema()` returns, what `registry.rootSchema` holds and what a field's `schema` prop is taken from.
+
+Remove a `ui:field` or custom field whose only job was to render the schema behind the reference. Where your code still reads the reference, read `$ref`, and leave resolving it to `registry.schemaUtils.retrieveSchema()`:
+
+```diff
+ function NodeField(props: FieldProps) {
+   const { schema, formData, registry } = props;
+-  const target = '$recursiveRef' in schema ? registry.rootSchema : schema;
++  const target = registry.schemaUtils.retrieveSchema(schema, formData);
+```
+
+A nested `$id`, `$anchor`, `$recursiveAnchor` or `$dynamicAnchor` is absent from the schema read, since every reference in it is a JSON pointer from the root. A JSON pointer into the schema you passed names the same subschema in it. A schema the validator is handed on its own can't name a nested `$id` or anchor of the root any more, so its `$ref` resolves to nothing and the validator reports it. Name the subschema by a pointer from the root's `$id` instead, such as `https://example.com/form#/$defs/tree`.
+
+A reference whose anchor no subschema declares throws `Could not find a definition for #missing.`, as a `$ref` naming nothing does, since the draft resolves it as a `$ref`. Fix the anchor, or remove the reference.
+
+A root whose anchors combine into more than 10,000 copies of its subschemas throws an error naming those anchors, where it used to render the fields behind them as unsupported. Bind each of them in fewer schemas, bind fewer of them two ways on one path, or spell the references as `$ref`s.
+
+#### Verify
+
+- The field behind the reference renders the fields of the schema it resolves to, with their defaults filled and their errors reported on submit.
+- `getRootSchema()` is `===` the schema you passed for every other root.
+- Data that such a field holds and that was submitted unchecked is now validated, so a form that submitted can report errors.
+- A schema the validator is handed on its own reports no `can't resolve reference` error.
+
 ### Expanding a $ref cycle in a custom field uses expandRefCycle
 
 - packages: `@rjsf/core`, `@rjsf/utils`
@@ -5236,30 +5311,31 @@ A schema that merges itself back in no longer leaves a literal `$ref` on the res
 - related: [retrieve-schema-leaves-nested-refs-unresolved](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/retrieve-schema-leaves-nested-refs-unresolved.md), [ref-cycle-expansion-uses-expand-ref-cycle](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/ref-cycle-expansion-uses-expand-ref-cycle.md)
 - source: https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/retrieved-schemas-carry-rjsf-provenance-key.md
 
-Every subschema `retrieveSchema()` hands out now carries the enumerable Symbol key `RJSF_PROVENANCE_KEY`, and retrieving one again returns it unchanged. Drop that key before a `toEqual()` comparison, and call `expandRefCycle()` to unroll a recursion further.
+Every subschema `retrieveSchema()` hands out carries the enumerable Symbol key `RJSF_PROVENANCE_KEY`, some `RJSF_PLAN_KEY` too, and retrieving one again returns it unchanged. Drop both before `toEqual()`; call `expandRefCycle()` to unroll a recursion further.
 
 #### Detect
 
-- In your tests: `expect(retrieveSchema(…)).toEqual({ … })`, or `toEqual()` on any subschema taken from a `retrieveSchema()` result, now fails on an extra Symbol-keyed property.
+- In your tests: `expect(retrieveSchema(…)).toEqual({ … })`, or `toEqual()` on any subschema taken from a `retrieveSchema()` result, now fails on an extra Symbol-keyed property, or two.
 - In your code: the result of `retrieveSchema()`, or a spread copy of it, passed back into `retrieveSchema()` to unroll one more level of a recursive `$ref`.
 
 #### Change
 
-Every subschema `retrieveSchema()` hands out carries a Symbol-keyed property, `RJSF_PROVENANCE_KEY`, recording where it came from. A spread copy keeps it. It is enumerable, so `toEqual()` sees it. Delete it from a copy before comparing:
+Every subschema `retrieveSchema()` hands out carries a Symbol-keyed property, `RJSF_PROVENANCE_KEY`, recording where it came from. One where it merged an `anyOf`/`oneOf` option into it also carries `RJSF_PLAN_KEY`, recording what it merged: an option offered beside draft-07 `dependencies`, with or without data, or by a `dependencies` or `dependentSchemas` entry. A spread copy keeps both. They are enumerable, so `toEqual()` sees them. Delete them from a copy before comparing:
 
 ```diff
-+import { RJSF_PROVENANCE_KEY } from '@rjsf/utils';
++import { RJSF_PLAN_KEY, RJSF_PROVENANCE_KEY } from '@rjsf/utils';
 +
 -expect(createSchemaUtils(context, rootSchema).retrieveSchema(schema)).toEqual(expected);
 +const retrieved = { ...createSchemaUtils(context, rootSchema).retrieveSchema(schema) };
 +Reflect.deleteProperty(retrieved, RJSF_PROVENANCE_KEY);
++Reflect.deleteProperty(retrieved, RJSF_PLAN_KEY);
 +expect(retrieved).toEqual(expected);
 ```
 
-Or register an equality tester that compares a stamped schema as the schema without the key, as RJSF's own test setup does:
+Or register an equality tester that compares a stamped schema as the schema without the keys, as RJSF's own test setup does:
 
 ```ts skip-check
-import { RJSF_PROVENANCE_KEY } from '@rjsf/utils';
+import { RJSF_PLAN_KEY, RJSF_PROVENANCE_KEY } from '@rjsf/utils';
 
 function withoutProvenance(value: unknown): unknown {
   if (typeof value !== 'object' || value === null || !Object.hasOwn(value, RJSF_PROVENANCE_KEY)) {
@@ -5267,6 +5343,7 @@ function withoutProvenance(value: unknown): unknown {
   }
   const copy = { ...value };
   Reflect.deleteProperty(copy, RJSF_PROVENANCE_KEY);
+  Reflect.deleteProperty(copy, RJSF_PLAN_KEY);
   return copy;
 }
 
@@ -5293,7 +5370,7 @@ Code that retrieved a result again to unroll one more level of a recursion gets 
 
 #### Verify
 
-- The `toEqual()` assertion passes once `RJSF_PROVENANCE_KEY` is left out of the comparison.
+- The `toEqual()` assertion passes once `RJSF_PROVENANCE_KEY` and `RJSF_PLAN_KEY` are left out of the comparison.
 - Retrieving a retrieved schema returns a schema equal to it.
 
 ### RichDescription and RichHelp no longer carry test ids
@@ -6892,24 +6969,24 @@ The type checker reports `Module '"@rjsf/utils"' has no exported member 'canExpa
 
 `@rjsf/utils` now exports only what another RJSF package uses. The ones RJSF still needs are unchanged, just no longer exported; the rest are deleted. Replace each import:
 
-| Export                                                                                                 | Use instead                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `canExpand()`                                                                                          | `registry.schemaUtils.canExpand(schema, uiSchema, formData)`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `ariaDescribedByIds()`                                                                                 | `getControlDescribedBy({ id, presentation })`, or `widgetAriaProps()` for a widget; for `ariaDescribedByIds(id, true)`, which also named the examples list, pass `[examplesId(id)]` as `getControlDescribedBy()`'s second argument                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `dataURItoBlob()`                                                                                      | `useFileWidgetProps()` in a file widget, which gives each file's `name`, `size` and `type`; elsewhere, split the URL at `;base64,`: the part before holds the type up to its first `;` and the file name in a URI-encoded `name=` parameter, and `new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], { type })` builds the blob. `fetch(dataURL)` keeps the `name=` parameter in the blob's `type` and is blocked by a `connect-src` policy that doesn't allow `data:`                                                                                                                                                                                                                          |
-| `dateRangeOptions()`, `getDateElementProps()`, `parseDateString()`, `toDateString()`, `pad()`          | `useAltDateWidgetProps()` and `DateElement`, which build the date parts; outside a widget, the UTC getters of `new Date(value)` for `parseDateString()`, adding 1 to `getUTCMonth()` for its 1-based month (it gave `-1` for every part of an empty value, threw `Unable to parse date <value>` for a string `new Date()` can't parse, where the getters give `NaN`, and gave `0` for the hour, minute and second when `includeTime` was `false`, where the getters give the parsed ones), `new Date(Date.UTC(year, month - 1, day, hour, minute, second)).toJSON()` for `toDateString()`, followed by `.slice(0, 10)` for `toDateString(date, false)`, and `String(value).padStart(width, '0')` for `pad()`   |
-| `findSchemaDefinition()`                                                                               | `registry.schemaUtils.retrieveSchema({ $ref })` in a field or widget. Without a `registry`, or for a `$ref` into another root, `createSchemaUtils({ validator }, rootSchema).retrieveSchema({ $ref })`. Both need a validator, and both resolve more than the definition: an `allOf` in it is merged and its `if`/`then`/`else` and `dependencies` are resolved against no data, and the result carries RJSF's `Symbol` markers. A `$ref` inside the definition is left as it is, and a `$ref` the root doesn't define throws, as before.                                                                                                                                                                      |
-| `getInputProps()`                                                                                      | `getBaseInputProps()`, which takes a `BaseInputTemplate`'s props: outside a template, pass it `{ schema, type, options, registry }`, where `registry` needs only `translateString`, and pass `getInputProps()`'s fourth argument as its second, `plainNativeInput`, which also decides whether a `number`/`integer` field gets a text input with a numeric `inputMode` and `pattern`. It returns more than `getInputProps()` did: a `title` naming that numeric `pattern`, an `accept`, `inputMode` or `pattern` passed in its props in place of the derived one, and `multiple` set to `undefined` for any input but a file input, so it overrides a `multiple` spread before it, such as on an `email` input |
-| `getTemplate()`                                                                                        | `getTemplates(registry, uiOptions)`, destructuring the template you need. It resolves only the names the registry holds: an override in `ui:options` under a name the registry has no template for, which `getTemplate()` returned, is left out, so read such a template from `uiOptions` yourself and name its props with `isComponentType<P>()`                                                                                                                                                                                                                                                                                                                                                              |
-| `getWidget()`                                                                                          | `resolveWidget(schema, widget, registry.widgets)`, destructuring its `Widget`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `hashForSchema()`                                                                                      | `hashObject()`, which hashes the schema the same way                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `hashString()`, `sortedJSONStringify()`                                                                | Nothing: copy their 6.x implementation. `hashObject(x)` is `hashString(sortedJSONStringify(x))`, so it neither returns the JSON nor hashes a string as `hashString()` did: `hashObject('abc')` hashes `"abc"`, quotes included                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `mergeDefaultsWithFormData()`                                                                          | `getDefaultFormState()`, or `mergeObjects()` for plain objects, which replaces an array where `mergeDefaultsWithFormData()` merged its items and has nothing in place of its `mergeExtraArrayDefaults`, `defaultSupercedesUndefined` and `overrideFormDataWithDefaults` arguments, so an `undefined` value always overwrites its default                                                                                                                                                                                                                                                                                                                                                                       |
-| `replaceStringParameters()`                                                                            | `englishStringTranslator()` for a `TranslatableString`; for a string of your own, replace `%1`, `%2`, … yourself                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `schemaParser()`                                                                                       | `getValidationSchemas()`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `withIdRefPrefix()`                                                                                    | `withRootIdRefPrefix(schema, {})`, which prefixes a local `#` `$ref` with `ROOT_SCHEMA_PREFIX` and leaves a relative one as written, as 6.x did. Passing the real root instead gives a root with an `$id` that `$id` as the prefix, resolves relative `$ref`s against it and re-spells those inside a nested `$id`, so a validator holding the root under `ROOT_SCHEMA_PREFIX` can't resolve them. Unlike 6.x, it takes only a schema object, not an array or a primitive                                                                                                                                                                                                                                      |
-| `DEFINITIONS_KEY`, `DEPENDENCIES_KEY`, `ENUM_KEY`, `IF_KEY`, `DISCRIMINATOR_PATH`, `FORM_CONTEXT_NAME` | The string or path they hold: `'definitions'`, `'dependencies'`, `'enum'`, `'if'`, `['discriminator', 'propertyName']`, `'formContext'`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `isValueEmpty()`, `NAME_KEY`, `RJSF_PREFIX_KEY`                                                        | Nothing: they served RJSF's own code                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Export                                                                                                 | Use instead                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `canExpand()`                                                                                          | `registry.schemaUtils.canExpand(schema, uiSchema, formData)`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `ariaDescribedByIds()`                                                                                 | `getControlDescribedBy({ id, presentation })`, or `widgetAriaProps()` for a widget; for `ariaDescribedByIds(id, true)`, which also named the examples list, pass `[examplesId(id)]` as `getControlDescribedBy()`'s second argument                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `dataURItoBlob()`                                                                                      | `useFileWidgetProps()` in a file widget, which gives each file's `name`, `size` and `type`; elsewhere, split the URL at `;base64,`: the part before holds the type up to its first `;` and the file name in a URI-encoded `name=` parameter, and `new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], { type })` builds the blob. `fetch(dataURL)` keeps the `name=` parameter in the blob's `type` and is blocked by a `connect-src` policy that doesn't allow `data:`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `dateRangeOptions()`, `getDateElementProps()`, `parseDateString()`, `toDateString()`, `pad()`          | `useAltDateWidgetProps()` and `DateElement`, which build the date parts; outside a widget, the UTC getters of `new Date(value)` for `parseDateString()`, adding 1 to `getUTCMonth()` for its 1-based month (it gave `-1` for every part of an empty value, threw `Unable to parse date <value>` for a string `new Date()` can't parse, where the getters give `NaN`, and gave `0` for the hour, minute and second when `includeTime` was `false`, where the getters give the parsed ones), `new Date(Date.UTC(year, month - 1, day, hour, minute, second)).toJSON()` for `toDateString()`, followed by `.slice(0, 10)` for `toDateString(date, false)`, and `String(value).padStart(width, '0')` for `pad()`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `findSchemaDefinition()`                                                                               | `registry.schemaUtils.retrieveSchema({ $ref })` in a field or widget. Without a `registry`, or for a `$ref` into another root, `createSchemaUtils({ validator }, rootSchema).retrieveSchema({ $ref })`. Both need a validator, and both resolve more than the definition: an `allOf` in it is merged and its `if`/`then`/`else` and `dependencies` are resolved against no data, and the result carries RJSF's `Symbol` markers. A `$ref` inside the definition is left as it is, and a `$ref` the root doesn't define throws, as before.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `getInputProps()`                                                                                      | `getBaseInputProps()`, which takes a `BaseInputTemplate`'s props: outside a template, pass it `{ schema, type, options, registry }`, where `registry` needs only `translateString`, and pass `false` as its second argument, `plainNativeInput`, to keep the native `<input type="number">` v6 gave a `number`/`integer` field, which a `number` field gets only where the browser's locale writes decimals with `.`, a text input with no `pattern` elsewhere; left `true`, a field rendered with no `type`, as by `TextWidget`, gets a text input with a numeric `inputMode` and `pattern`, as [Number and integer fields render a text input instead of a native number input](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/number-fields-render-text-input.md) says. With `false` a `number` field with no `multipleOf` gets no `step`, where v6's `getInputProps()` added `step="any"` to one rendered with no `type` unless its fourth argument, `autoDefaultStepAny`, was `false`, so set `step` to `'any'` yourself where no `type` was passed for the input to take decimals. It returns more than `getInputProps()` did: a `title` naming that numeric `pattern`, an `accept`, `inputMode` or `pattern` passed in its props in place of the derived one, and `multiple` set to `undefined` for any input but a file input, so it overrides a `multiple` spread before it, such as on an `email` input |
+| `getTemplate()`                                                                                        | `getTemplates(registry, uiOptions)`, destructuring the template you need. It resolves only the names the registry holds: an override in `ui:options` under a name the registry has no template for, which `getTemplate()` returned, is left out, so read such a template from `uiOptions` yourself and name its props with `isComponentType<P>()`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `getWidget()`                                                                                          | `resolveWidget(schema, widget, registry.widgets)`, destructuring its `Widget`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `hashForSchema()`                                                                                      | `hashObject()`, which hashes the schema the same way                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `hashString()`, `sortedJSONStringify()`                                                                | Nothing: copy their 6.x implementation. `hashObject(x)` is `hashString(sortedJSONStringify(x))`, so it neither returns the JSON nor hashes a string as `hashString()` did: `hashObject('abc')` hashes `"abc"`, quotes included                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `mergeDefaultsWithFormData()`                                                                          | `getDefaultFormState()`, or `mergeObjects()` for plain objects, which replaces an array where `mergeDefaultsWithFormData()` merged its items and has nothing in place of its `mergeExtraArrayDefaults`, `defaultSupercedesUndefined` and `overrideFormDataWithDefaults` arguments, so an `undefined` value always overwrites its default                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `replaceStringParameters()`                                                                            | `englishStringTranslator()` for a `TranslatableString`; for a string of your own, replace `%1`, `%2`, … yourself                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `schemaParser()`                                                                                       | `getValidationSchemas()`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `withIdRefPrefix()`                                                                                    | `withRootIdRefPrefix(schema, {})`, which prefixes a local `#` `$ref` with `ROOT_SCHEMA_PREFIX` and leaves a relative one as written, as 6.x did. Passing the real root instead gives a root with an `$id` that `$id` as the prefix, resolves relative `$ref`s against it and re-spells those inside a nested `$id`, so a validator holding the root under `ROOT_SCHEMA_PREFIX` can't resolve them. Unlike 6.x, it takes only a schema object, not an array or a primitive                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `DEFINITIONS_KEY`, `DEPENDENCIES_KEY`, `ENUM_KEY`, `IF_KEY`, `DISCRIMINATOR_PATH`, `FORM_CONTEXT_NAME` | The string or path they hold: `'definitions'`, `'dependencies'`, `'enum'`, `'if'`, `['discriminator', 'propertyName']`, `'formContext'`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `isValueEmpty()`, `NAME_KEY`, `RJSF_PREFIX_KEY`                                                        | Nothing: they served RJSF's own code                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 `retrieveSchema()` and `getDefaultFormState()` take a `SchemaContext` first; see [`@rjsf/utils` schema functions take a `SchemaContext`](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/schema-functions-take-schema-context.md).
 
@@ -7779,7 +7856,7 @@ A `dependencies`/`dependentSchemas` entry, `then`/`else` or chosen `anyOf`/`oneO
 
 #### Change
 
-Before, the value of the branch or chosen option replaced the field's or property's own value for those keywords. Now both apply. The two `allOf` lists are kept beside each other, so the properties both declare render. Their defaults fill where `defaultFormStateBehavior` sets `allOf: 'populateDefaults'`, as other nested `allOf` defaults do. Both `not` schemas and both `dependentRequired` lists apply. Nested dependency declarations apply too: two `dependencies` lists combine, two schemas, `dependentSchemas` entries included, keep these constraints of both, and a key written as a list on one side and a schema on the other keeps both.
+Before, the value of the branch or chosen option replaced the field's or property's own value for those keywords. Now both apply. The two `allOf` lists are kept beside each other, so the properties both declare render. Their defaults fill where `defaultFormStateBehavior` sets `allOf: 'populateDefaults'`, as other nested `allOf` defaults do. Both `not` schemas and both `dependentRequired` lists apply. Nested dependency declarations apply too: two `dependencies` lists combine, two schemas, `dependentSchemas` entries included, keep these constraints of both and merge each option of one's `anyOf` or `oneOf` with each of the other's, and a key written as a list on one side and a schema on the other keeps both.
 
 With this schema and the form data `{ "k": "1", "p": {} }`, the form rendered only `p.d`. It now renders `p.c` and `p.d`, and under `allOf: 'populateDefaults'` fills `p.c` with `1`:
 
@@ -8575,6 +8652,68 @@ Compare against the new spelling, and split a `property` with [`propertyToPath()
 - An error under a key holding a `.`, `[` or `]` shows on that key's own field.
 - Your code finds the errors it matched by `property`, and your snapshots hold the bracketed spelling.
 
+### Every array item keeps its row and its value
+
+- packages: `@rjsf/core`, `@rjsf/utils`
+- uses: `form-props`, `utils-api`
+- schema: `arrays`
+- affects: `data`, `appearance`
+- related: [typed-field-that-allows-no-value-renders-nothing](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/typed-field-that-allows-no-value-renders-nothing.md), [omit-extra-data-drops-a-rejected-value-no-control-shows](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/omit-extra-data-drops-a-rejected-value-no-control-shows.md)
+- source: https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/every-array-item-keeps-its-row-and-value.md
+
+`omitExtraData` dropped the items past a `false` `additionalItems` or `unevaluatedItems`; every item now keeps its row, value and error, and no Add button shows where an added item would allow no value. Remove such items, or allow them.
+
+#### Detect
+
+- In your schema, a tuple whose `additionalItems` or `unevaluatedItems` is `false`, such as `{ "type": "array", "items": [{ "type": "string" }], "additionalItems": false }`, with data holding more items than the tuple has positions.
+- A `Form` that sets [omitExtraData](https://rjsf-team.github.io/react-jsonschema-form/docs/api-reference/form-props#omitextradata), or a call to `omitExtraData()`, with such data. v6 dropped the items past the tuple, so the form submitted without them. They are now kept, and the form blocks the submit with an error on each of them.
+- In your schema, an array item whose schema allows no value, such as `"items": false`, a `false` tuple position, or an `items` that a `then` sets to `false` or `not: {}`. v6 rendered an empty row for an item that is `false`. The row now shows the unsupported-field message, its `ui:field` or the fallback UI under `useFallbackUiForUnsupportedType`, or the control of the type the item's own schema gives it, with its error.
+- In your schema, an array whose `items`, or whose items past its tuple, are `false`, a `$ref` to `false`, `not: {}` or `not: true`, or have an `allOf` entry that is `false`, such as `"items": { "type": "string", "not": {} }` or an `"additionalItems": { "not": {} }` past a tuple `items`, or an `items` that a `then` or an `allOf` entry of the array sets to `false`. v6 offered an Add button for each of these, though no row it added could be valid. No Add button, nor Copy, shows now, as none did for `"additionalItems": false`. The rows the data already holds keep their Remove button. Items whose every `anyOf`/`oneOf` option allows no value still offer Add and Copy.
+- In your schema, a tuple `items` whose `additionalItems` is a `$ref` that resolves to no schema, because its definition is missing or its `$ref`s form a cycle, such as `"additionalItems": { "$ref": "#/$defs/Missing" }`. v6 rendered the tuple and its Add button. The form now throws on render, as it already did for such a `$ref` as a list's `items`, and as it does for the `items` beside `prefixItems`.
+
+#### Change
+
+Remove the items your schema doesn't allow from the data you pass the form, or allow them past the tuple:
+
+```diff
+ {
+   "type": "array",
+   "items": [{ "type": "string" }],
+-  "additionalItems": false
++  "additionalItems": { "type": "string" }
+ }
+```
+
+Point a `$ref` for the items past a tuple at a definition the schema holds:
+
+```diff
+ {
+   "type": "array",
+   "items": [{ "type": "string" }],
+-  "additionalItems": { "$ref": "#/$defs/Missing" }
++  "additionalItems": { "$ref": "#/$defs/Extra" },
++  "$defs": { "Extra": { "type": "string" } }
+ }
+```
+
+Where your users need to add items, give the items a schema that allows a value:
+
+```diff
+ {
+   "type": "array",
+-  "items": { "type": "string", "not": {} }
++  "items": { "type": "string" }
+ }
+```
+
+#### Verify
+
+- An item past a tuple whose `additionalItems` or `unevaluatedItems` is `false` renders in its own row with its error and a Remove button, and the form submits once the user removes it.
+- Under `omitExtraData`, every item the data holds is kept, none is turned into `null`, and the submit fails until the user removes or corrects the items the schema rejects.
+- An item whose schema allows no value shows its control or the unsupported-field message rather than an empty row.
+- An array whose items, or whose items past its tuple, are `false`, a `$ref` to `false`, `not: {}` or `not: true`, or have an `allOf` entry that is `false`, shows no Add or Copy button, and each row the data already holds still has its Remove button.
+- A tuple whose items past it are a `$ref` to a definition the schema holds renders without throwing.
+
 ### extraErrors block submission by default
 
 - packages: `@rjsf/core`
@@ -8612,7 +8751,7 @@ If you set `extraErrorsBlockSubmit` to get blocking behaviour, remove it, since 
 +<Form schema={schema} validator={validator} extraErrors={extraErrors} />
 ```
 
-The v7 codemod, once published, writes `extraErrorsAreWarnings={false}` in its place instead of removing it, so that a second run doesn't read the bare `extraErrors` as a form that wants the old default. `={false}` is the default spelled out, so you can drop it once the upgrade is done.
+The v7 codemod writes `extraErrorsAreWarnings={false}` in its place instead of removing it, so that a second run doesn't read the bare `extraErrors` as a form that wants the old default. `={false}` is the default spelled out, so you can drop it once the upgrade is done.
 
 Every submit re-merges whatever `extraErrors` currently holds. If you set it from a failed server response and leave it populated, resubmitting re-blocks on those stale errors and calls `onError` again. Clear `extraErrors` (back to `{}`, for example) when the user edits the form or before they resubmit, as you would a schema validation error.
 
@@ -8639,7 +8778,7 @@ The `if` of a field with no form data was checked against `{}`, so a branch's `c
 - In your schema: a field whose `if-then-else`, on the field or in its `allOf`, has a `then` or `else` that gives it a `const`, a `default` or a presentation keyword such as a `title`, `description` or `enum`.
 - In your form data: no value for that field, or a value the defaults replace such as a `NaN`.
 - In your tests or stored values: the form data such a form starts with, a `getDefaultFormState()` result for it, or a `retrieveSchema()` result with no form data.
-- On the rendered page: a branch's `title` or `description` no longer shows on an empty field, and a multi-select whose `items` have an `if` and list object constants offers options it left out.
+- On the rendered page: a branch's `title` or `description` no longer shows on an empty field, and a multi-select whose `items` have an `if` and list object constants offers options it left out. A string or number field whose values only a `then` or `else` lists is a text input, or a select of more values.
 
 #### Change
 
@@ -8656,6 +8795,7 @@ At the root, and for a property with the `if-then-else` in its `allOf` under `al
 So do `"if": { "type": "object" }`, `{ "title": "any" }`, `{ "not": { "const": 3 } }` and `{ "minimum": 10 }` with `"then": { "const": 3 }`, and `"if": { "type": "number" }`, `{ "const": 3 }` and `{ "not": { "minimum": 10 } }` with `"else": { "const": 3 }`. `"if": true` or `{}` with that `then`, and `"if": false` with that `else`, still start as `3`.
 
 - With no form data, `retrieveSchema()`, and so the field `Form` renders, merges neither branch, so neither branch's `title`, `description` or `enum` shows. `{ "type": "string", "if": { "minLength": 1 }, "then": { "title": "Then" }, "else": { "title": "Else" } }` showed `Then`, and with `"if": { "const": "a" }` showed `Else`. Both now show neither.
+- A string or number field whose values only a `then` or `else` lists was a select of the `enum` or options of the branch its value picked. Where both branches list values, it is now a select of the values of both, empty or not. Where one lists none, so the field can hold a value that isn't listed, it is a text input. `{ "type": "string", "if": { "maxLength": 5 }, "then": { "enum": ["small", "large"] } }` is a text input, and with `"ui:widget": "select"` a select of `small` and `large`.
 - A `NaN` the field holds is read as no value there too. `{ "type": "number", "if": { "not": { "minimum": 10 } }, "then": { "title": "Small", "default": 1 }, "else": { "title": "Big", "default": 99 } }` holding `NaN` showed `Small` and now shows neither, as its defaults, which take neither branch's `default`, already read it.
 - An `anyOf`/`oneOf` option is checked as part of the field offering it, so the option selector's labels and the option `Form` renders follow the same rule. `{ "type": "string", "oneOf": [{ "if": { "minLength": 3 }, "then": { "title": "Long", "const": "abc" } }, { "title": "Other" }] }` with no form data labelled its first option `Long` and now labels it `Option 1`, as the option stands. With `"abcd"` it still labels it `Long`. Its defaults follow the rule too: with `"then": { "title": "Long", "default": "abcd" }`, switching to `Other` and back fills in `abcd` no more than starting on the option does. An option of a field whose `type` allows an object is still checked against `{}`, unless a `const`, an `enum` or a list of options each listed by its own `const` or `enum` lists the values of the field or the option. Its `if` is then checked against the value the field's defaults fill it with, such as the `{}` an object listed by the option's `const` is filled with under `constAsDefaults: 'never'`.
 - A field with a `default` is checked against it, then against the value the branch it picks fills in. At the root, `{ "type": "number", "default": 5, "if": { "maximum": 3 }, "then": { "const": 3 } }` started as `3` and now starts as `5`. `{ "type": "number", "default": 5, "if": { "minimum": 7 }, "else": { "const": 10 } }` started as `5`, which its `else` rejects, and now starts as `10`, at the root and on a property, with no `type` or with `"type": ["number", "object"]` too. So does a property `{ "type": "number", "default": 5, "if": { "maximum": 7 }, "then": { "const": 10 } }`. `{ "type": ["number", "null"], "default": null, "if": { "type": "null" }, "then": { "const": null }, "else": { "const": 3 } }` at the root started as `3` and now starts as `null`.
@@ -8676,6 +8816,7 @@ See [`allOf`](https://rjsf-team.github.io/react-jsonschema-form/docs/api-referen
 - An empty field starts with the `default` and shows the `title` you gave it, and takes a branch's once it holds a value that branch's `if` accepts.
 - The option selector labels an option with an `if` by the option as it stands until the field holds a value.
 - A multi-select whose `items` have an `if` and list their values with a `const`, an `enum` or constant options offers the options you expect.
+- A string or number field whose values only a `then` or `else` lists renders the select or text input you expect.
 
 ### A form passed formData shows each new value you pass
 
@@ -9260,8 +9401,8 @@ A key's own `default` used to win over an object `const` above it, starting the 
 #### Detect
 
 - In your schema, an object `const` whose keys have a `default` of their own: a declared property's, an `additionalProperties` or `patternProperties` default, or one nested deeper.
-- In your schema, an object `const` on a field with `anyOf` or `oneOf`, or on an ancestor of one, whose value no option matches, where the option gives a value the `const` names a `const` of its own, or on an object with a `dependencies` entry offering `anyOf` or `oneOf` whose key the `const` names, where a property the object declares itself has a `const` of its own.
-- In your schema under `constAsDefaults: 'always'`, an object `const` that names a key whose property has a `const` of its own.
+- In your schema, an object `const` on a field with `anyOf` or `oneOf`, or on an ancestor of one, whose value no option matches, where the option gives a value the `const` names a `const` of its own, or on an object with a `dependencies` entry offering `anyOf` or `oneOf` whose key the `const` names, where the `oneOf` option the `const`'s value at that key picks declares a key the `const` names that a property the object declares itself gives a `const` of its own, or that holds an object with a `const` anywhere inside it, or where that option, or the one your data's value at that key picks, has a `const` of its own for a key the `const` names.
+- In your schema under `constAsDefaults: 'always'`, an object `const` that names a key whose property has a `const` of its own, or takes one from a `then`, an `else`, a `dependencies` schema or an `anyOf` or `oneOf` option.
 - In your tests or stored values, the starting data of such a form.
 
 #### Change
@@ -9333,13 +9474,40 @@ Where the form matches no option to the `const`'s value, as where the data holds
 }
 ```
 
-Under `constAsDefaults: 'always'`, an object `const` now wins over the `const` of a property it names on every pass, as it already did on the first pass for a nested object. On the root, the form started at the object's value and switched to the property's after the first change. Data neither `const` accepts took the property's value on the root and was kept as it stood in a nested object. Both now take the object's value, except an option of the property's own `anyOf` or `oneOf` that the data picks, which is kept. With this schema, the form switched from `{ "k": "a" }` to `{ "k": "b" }` and now stays at `{ "k": "a" }`:
+Under `constAsDefaults: 'always'`, an object `const` now wins over the `const` of a property it names on every pass, as it already did on the first pass for a nested object. On the root, the form started at the object's value and switched to the property's after the first change. Data neither `const` accepts took the property's value on the root and was kept as it stood under a nested object's own `const`, and data only the property's `const` accepts was kept under the object's own `const`. All of it now takes the object's value, as the key does without data, where the property's `const` is its own declaration or comes from a `then` or an `else`, a `dependencies` schema, or an `allOf` entry the form merges: the root's, one of an object with an `if`, or any under `allOf: 'populateDefaults'`. A `const` the property takes from another `allOf` entry of a nested object, or a `const` on a property of an array's items, doesn't yield: your data there is kept, as it is for a key with no `const` of its own ([#6221](https://github.com/rjsf-team/react-jsonschema-form/issues/6221)).
+
+The value of an `anyOf` or `oneOf` option your data picks is kept. Data picks an option where it matches it as the form matches an option to show, which passes over a key the option requires that the data doesn't hold yet. The option can be one of the key's own list, of a list of an object above it, of a list an `allOf` entry of either offers, or one merged in beside `dependencies` or from a `dependencies` entry. A `const` that option declares keeps your data's value over the object's where your data holds that value; data the option's `const` rejects takes the object's value. Each field's own data picks among the options merged into it, so where no option matches it and the form shows the first one, that option's `const` gives way to the object's value, even where a field above picked the same option. With `formData` of `{ "k": "c" }` and a `k` of `{ "type": "string", "oneOf": [{ "const": "b" }, { "const": "c" }] }`, `k` stays `"c"`.
+
+With this schema, the form switched from `{ "k": "a" }` to `{ "k": "b" }` and now stays at `{ "k": "a" }`, with `formData` of `{ "k": "b" }` too:
 
 ```json
 { "type": "object", "const": { "k": "a" }, "properties": { "k": { "type": "string", "const": "b" } } }
 ```
 
 To keep the property's `const`, leave `constAsDefaults` unset, give the key the property's value in the object's `const`, or remove the object's `const`.
+
+Where a draft-07 `dependencies` entry's `oneOf` options each declare the entry's key, the `const`'s value at that key picks one. The value the `const` gives another key that option declares, through `properties`, `patternProperties` or `additionalProperties`, wins on every pass over that option's own `const` for it, over the `const` of a property the object declares itself, and over any `const` inside that key's value, such as one on a property of a nested object or in a `then` of it. A `then` or `else` of the option declares a key only where your data applies it. For a key the option doesn't declare, a `const` from elsewhere still applies, as it did before. Under an ancestor's `const` the form started with the option's value. Data holding another value at the key picks another option, whose own `const` applies under the object's own `const` too, where the form used to keep the `const`'s value. With `formData` of `{ "p": { "t": "y" } }` and a second option giving `k` a `const` of `"c"`, `k` was `"a"` with the `const` on `p` itself and is now `"c"`. Where the `const`'s value at the key meets two options, it picks neither, so the option your data picks keeps its own `const` in the same way. Where your data at a key already differs from the `const`, the `const`'s value still wins over a `const` that data picks for a key the option the `const`'s value picks declares too. That happens for an option of another `dependencies` entry of the object, for the `then` or `else` of an `if` of the object or of that option, and, where that key holds an object, for any `const` inside it, an option of a `dependencies` entry of that object or of one nested inside it included. The same rule applies to a `dependencies` entry that only your data brings in, such as one inside the option your data picks: where the `const` names that entry's key, its value there picks the inner option, whose own `const` it wins over. With this schema, the form started as `{ "p": { "t": "x", "k": "b", "q": "Q" } }` and now starts as `{ "p": { "t": "x", "k": "a" } }`:
+
+```json
+{
+  "type": "object",
+  "const": { "p": { "t": "x", "k": "a" } },
+  "properties": {
+    "p": {
+      "type": "object",
+      "properties": { "t": { "type": "string", "enum": ["x", "y"] }, "k": { "type": "string" } },
+      "dependencies": {
+        "t": {
+          "oneOf": [
+            { "properties": { "t": { "const": "x" }, "k": { "const": "b" }, "q": { "default": "Q" } } },
+            { "properties": { "t": { "const": "y" } } }
+          ]
+        }
+      }
+    }
+  }
+}
+```
 
 To start the form with the key's default, pass it in `formData`, or set [`constAsDefaults`](https://rjsf-team.github.io/react-jsonschema-form/docs/api-reference/form-props#constasdefaults) to `'never'`:
 
@@ -9352,8 +9520,47 @@ To start the form with the key's default, pass it in `formData`, or set [`constA
 
 - The form starts with the values the `const` names, at every depth.
 - A field with `anyOf`/`oneOf` whose `const` no option matches starts in the first option, with the `const`'s values.
-- Under `constAsDefaults: 'always'`, a key whose property has a `const` of its own keeps the value the object's `const` gives it after the form changes.
+- Under `constAsDefaults: 'always'`, a key whose property has a `const` of its own keeps the value the object's `const` gives it after the form changes, and takes it over `formData` holding the property's value.
+- Under `constAsDefaults: 'always'`, `formData` that matches an `anyOf` or `oneOf` option and holds the value of a `const` that option declares keeps it.
 - `constAsDefaults: 'never'` still turns the `const` off, and form data still wins over it.
+
+### omitExtraData drops a rejected value of a field with no type
+
+- packages: `@rjsf/core`, `@rjsf/utils`
+- uses: `form-props`, `utils-api`
+- schema: `type-lists`
+- affects: `data`
+- source: https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/omit-extra-data-drops-a-rejected-value-no-control-shows.md
+
+`omitExtraData` kept a value its schema rejects where the field has no type, so no control rendered for it and the submit failed for good; it now drops it. Give the field a type to keep the value and its error.
+
+#### Detect
+
+- In your schema, a field with no type of its own whose `then` or `else` is `false` or a `$ref` to `false`, such as `{ "if": { "const": "b" }, "then": false }`, or a property with no type of its own that an `if`, a `dependencies` entry or an `anyOf`/`oneOf` option of its object sets to `false`.
+- In your schema, a field whose `if` is `true` or `{}` and whose `then` is `false`, or whose `if` is `false` and whose `else` is `false`.
+- A `Form` that sets [omitExtraData](https://rjsf-team.github.io/react-jsonschema-form/docs/api-reference/form-props#omitextradata), or a call to `omitExtraData()`, with data holding a value such a schema rejects. v6 kept the value, so the submit failed with its error in the error list and no control to correct it with. The form now submits without the value.
+
+#### Change
+
+To keep the value and have the form report it, give the field a type, so the form renders a control the user can correct the value with:
+
+```diff
+ {
+   "type": "object",
+   "properties": {
+-    "code": { "if": { "const": "b" }, "then": false }
++    "code": { "type": "string", "if": { "const": "b" }, "then": false }
+   }
+ }
+```
+
+A field whose `if` every value meets, or none does, and whose branch for it is `false` allows no value whatever it holds. Declare it `false` if that is what it means, or correct its `if`.
+
+#### Verify
+
+- With such a value in the data, a field with a type shows its control and its error, and the form blocks the submit until the user changes the value.
+- An array item keeps its value whatever its schema allows, whether or not it has a type, since its row can be removed. See [Every array item keeps its row and its value](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/every-array-item-keeps-its-row-and-value.md).
+- A `ui:field` or the fallback UI under `useFallbackUiForUnsupportedType` still renders for a field with no type whose own value its schema rejects, but `omitExtraData` drops that value on submit.
 
 ### omitExtraData drops a declared key a false pattern matches
 
@@ -10411,7 +10618,7 @@ As a result:
 - A constant default comes from the `anyOf` options on screen, and a `ui:required` field inside the rendered `anyOf` option is reported.
 - The selector's `id` suffix is `__anyof_select`, where it used to be `__oneof_select` whenever a `oneOf` was present.
 - Its options take their labels and per-option `uiSchema` from `uiSchema.anyOf`, where they came from `uiSchema.oneOf`.
-- A schema with constant options under both keywords renders the `anyOf` options. One whose `anyOf` options aren't all constants renders that `anyOf`'s option selector, where it used to render a select of the `oneOf` constants.
+- A schema with constant options under both keywords renders the `anyOf` options, without those its `oneOf` doesn't list, see [A select offers only the values its schema accepts](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/select-offers-only-values-its-schema-accepts.md). One whose `anyOf` options aren't all constants renders that `anyOf`'s option selector, where it used to render a select of the `oneOf` constants.
 
 Give the two keywords the same options, or drop the redundant one:
 
@@ -10688,7 +10895,7 @@ The `oneOf`/`anyOf` list of the `then` or `else` that applies used to replace th
 
 Before, the list of the `then` or `else` that applies replaced the field's own: `retrieveSchema()` returned the branch's options, `Form` offered them alone, and `uiSchema.oneOf[i]` described the branch's option at `i`.
 
-Now the data has to match both lists, so the field offers each of its own options merged with each of the branch's, its own options first. Each pair keeps both options' constraints and takes the branch option's `title`, `description`, `default` and other annotations. Only those written on a branch's option that adds constraints to the field's option win: where it names a definition by `$ref`, the definition's annotations, and those of the options of a list the definition holds, give way to the field's option's. A `$ref` option repeating the field's option but for its annotations relabels it by its definition's annotations, unless the field's option is written as the same `$ref`, whose annotations written beside it stay. A pair whose options name different `$ref`s or `const`s, or `type`s no value meets both of, is left out ([#5930](https://github.com/rjsf-team/react-jsonschema-form/issues/5930), [#5953](https://github.com/rjsf-team/react-jsonschema-form/issues/5953)). `uiSchema.oneOf[i]` describes the field's own option at `i`, which each pair built from it reads, and each pair is labelled after both options, as "A, C".
+Now the data has to match both lists, so the field offers each of its own options merged with each of the branch's, its own options first. Each pair keeps both options' constraints and takes the branch option's `title`, `description`, `default` and other annotations. Where a branch's option that adds constraints to the field's option names a definition by `$ref` and the field's option names none, only the annotations written on it win: the definition's, and those of the options of a list the definition holds, give way to the field's option's. A `$ref` option repeating the field's option but for its annotations relabels it by its definition's annotations, unless the field's option is written as the same `$ref`, whose annotations written beside it stay. A pair whose options, read through their `$ref`s, name different `const`s, or `type`s no value meets both of, is left out ([#5930](https://github.com/rjsf-team/react-jsonschema-form/issues/5930), [#5953](https://github.com/rjsf-team/react-jsonschema-form/issues/5953), [#6033](https://github.com/rjsf-team/react-jsonschema-form/issues/6033)). `uiSchema.oneOf[i]` describes the field's own option at `i`, which each pair built from it reads, and each pair is labelled after both options, as "A, C".
 
 A field a parent's `allOf` entry declares is conjoined with the branch's declaration after the branch is merged, as the parent's `allOf` is merged into it after its branches. So a list only the entry declares comes second, as "C, A", and a branch closing the field with `additionalProperties: false` closes it, so the properties the entry adds are left out. An option the branch adds to a list only the entry declares is left out where it differs from the entry's options only in its annotations, as a `default`, since the entry's list read after it takes it for an option the branch left out.
 
@@ -10986,6 +11193,53 @@ No code has to change. Update tests; "before" is what 6.11.0 gives:
 - With `omitExtraData`, submitted data holds the keys of the option on screen.
 - Omitting still prunes an optional object whose filtered content is all empty, and an `anyOf` over empty data still applies every branch, as before.
 
+### A const shaped as a $data reference is read as one
+
+- packages: `@rjsf/core`, `@rjsf/utils`
+- uses: `form`, `utils-api`
+- schema: `enums`
+- affects: `data`, `code`
+- codemod: `renames`
+- related: [deep-imports-removed](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/deep-imports-removed.md)
+- source: https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/untyped-const-shaped-as-data-is-a-data-reference.md
+
+A `const` shaped as `{ $data }` is now read as an Ajv `$data` reference, not as an object value or a constant. Declare `type: 'object'` where it means that object, and handle `optionsList()` returning `undefined` for a list holding one.
+
+#### Detect
+
+- In your schema, a `const` that is an object holding a string `$data`, on a schema with no `type`: a field's own schema, or an `anyOf`/`oneOf` option of a field that isn't an `object` or `array`. An option with no `type` takes its field's, so on an `object` field its `const` is still that object.
+- In your code, `getSchemaType()` returns `undefined` for such a schema, where it returned `'object'`. `isConstant()` returns `false` for it, and `constIsDataReference()` returns `true`.
+- In your code, on a schema typed as anything but `object` or `array`, `isConstant()` returns `false` for a `const` shaped as `{ $data }`, where it returned `true`. So for a field whose `anyOf`/`oneOf` holds such an option, `isConstantSelect()` returns `false` and `optionsList()` returns `undefined`, where they returned `true` and a list offering the `{ $data }` object as a value.
+
+#### Change
+
+Where the `const` is meant as a reference, and your validator runs with Ajv's `$data` option, the form reads it as one. A field with no `type` of its own then renders the `Unsupported field schema` message in place of an input, so declare the type of the value the reference names on the field:
+
+```diff
+-{ "title": "Confirm", "oneOf": [{ "const": "none" }, { "const": { "$data": "1/email" } }] }
++{ "title": "Confirm", "type": "string", "oneOf": [{ "const": "none" }, { "const": { "$data": "1/email" } }] }
+```
+
+Where the `const` is meant as the object itself, declare the schema's type:
+
+```diff
+-{ "const": { "$data": "1/email" } }
++{ "type": "object", "const": { "$data": "1/email" } }
+```
+
+Where your code reads `optionsList()` for a field that can offer such an option, handle the `undefined` it returns for a list that isn't all constants:
+
+```diff
+-optionsList(schema).map(({ label }) => label);
++(optionsList(schema) ?? []).map(({ label }) => label);
+```
+
+#### Verify
+
+- A field whose `const` is a reference renders an input for the type it declares, and the defaults leave it empty.
+- An `anyOf`/`oneOf` holding an option whose `const` is a reference renders its option selector. Loaded with a value, that option is picked only where every other option rejects the value by its `type`, `const` or `enum`, since the form can't read the value the reference names.
+- A field whose `const` is meant as the object fills that object once it declares `type: 'object'`.
+
 ### An untyped field's object default no longer fills in keys its data lacks
 
 - packages: `@rjsf/core`, `@rjsf/utils`
@@ -11150,7 +11404,7 @@ An array whose `items` get an `enum` only from a `then` or `else` rendered check
 
 #### Change
 
-An array's `items` are retrieved with no form data to decide its widget, and [a field holding no value shows neither branch of its if](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/field-holding-no-value-shows-neither-if-branch.md) ([#5895](https://github.com/rjsf-team/react-jsonschema-form/issues/5895)). So a `then` or `else` that gives the `items` an `enum` no longer makes the array a multi-select, whatever items it holds. `{ "type": "array", "uniqueItems": true, "items": { "type": "string", "if": { "minLength": 1 }, "then": { "enum": ["a", "b"] } } }` rendered checkboxes and now renders a list of text inputs. `isMultiSelect()` returns `false` for it, as `isSelect()` does for its `items`. Its `items` still show the `enum` for each item that meets the `if`.
+An array's `items` are retrieved with no form data to decide its widget, and [a field holding no value shows neither branch of its if](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/field-holding-no-value-shows-neither-if-branch.md) ([#5895](https://github.com/rjsf-team/react-jsonschema-form/issues/5895)). So a `then` or `else` that gives the `items` an `enum` no longer makes the array a multi-select, whatever items it holds. `{ "type": "array", "uniqueItems": true, "items": { "type": "string", "if": { "minLength": 1 }, "then": { "enum": ["a", "b"] } } }` rendered checkboxes and now renders a list of text inputs. `isMultiSelect()` returns `false` for it, as `isSelect()` does for its `items`. Each item is a text input, since its `items` have no `else` that lists values too. Where every branch lists its values, each item is a select of them all.
 
 To keep the checkboxes, give `items` the `enum` itself:
 
@@ -11353,13 +11607,13 @@ Core's label component is now exported as `FieldLabel`, see [FieldLabel](https:/
 - affects: `appearance`, `experience`
 - source: https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/field-that-allows-no-value-renders-nothing.md
 
-An untyped field that is `not: {}`, has an `else: false`, or is a root `$ref` to `false` used to render its `ui:field` or the fallback UI; it now renders nothing. Give the field a typed schema that allows a value to keep its control.
+An untyped field that is `not: {}` or `not: true`, has an `else: false`, or is a root `$ref` to `false` used to render its `ui:field` or the fallback UI; it now renders nothing. Give the field a typed schema that allows a value to keep its control.
 
 #### Detect
 
-A field's type is the `type` it names, the one its keywords imply, such as `object` for a schema with `properties`, or `string` for one with an `enum`, or its `anyOf`/`oneOf` options. A field with a type keeps its control. Where only its options give it one, that control is the option selector: an option with no type of its own that allows no value renders nothing under it, and a `ui:required` on the field still asks for a value.
+A field's type is the `type` it names, the one its keywords imply, such as `object` for a schema with `properties`, or `string` for one with an `enum`, or its `anyOf`/`oneOf` options. A field with a type is covered by [A typed field that allows no value renders nothing](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/typed-field-that-allows-no-value-renders-nothing.md). Where only its options give a field its type, an option with no type of its own that allows no value renders nothing under the option selector, and a `ui:required` on the field still asks for a value.
 
-- In your schema, a field with no type of its own that is `{ not: {} }`, or that has an `if` with an `else` that is `false` or a `$ref` to `false`.
+- In your schema, a field with no type of its own that is `{ not: {} }` or `{ not: true }`, or that has an `if` with an `else` that is `false` or a `$ref` to `false`.
 - In your schema, a root that is a `$ref` to `false` beside its `$defs` or `definitions`.
 - In your `uiSchema`, a `ui:field` on such a field, or a `Form` that sets [useFallbackUiForUnsupportedType](https://rjsf-team.github.io/react-jsonschema-form/docs/api-reference/form-props#usefallbackuiforunsupportedtype).
 - On the rendered page, the field's custom field or fallback editor no longer shows. v6 rendered it, as long as the data held no value there.
@@ -12220,6 +12474,76 @@ No code has to change. Update the tests and snapshots.
 - The root option renders without an Add click.
 - Nested recursive objects and arrays show their Add button.
 
+### A property an object and its shown option both declare renders in the object's field
+
+- packages: `@rjsf/core`, `@rjsf/utils`
+- uses: `form`, `markup`, `utils-api`
+- schema: `any-of-one-of`
+- affects: `appearance`, `experience`
+- source: https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/shared-option-property-renders-in-the-objects-field.md
+
+A property an object and its shown `anyOf`/`oneOf` option both declared rendered twice, and now renders once, in the object's field only. Let that field render it: drop a `ui:widget: 'hidden'` an option's `uiSchema` entry gives it and list it in a grid layout.
+
+#### Detect
+
+- In your schema: an object with `properties` of its own beside an `anyOf` or `oneOf` whose options declare one of the same properties, as a discriminator often is.
+- In your `uiSchema`: `"ui:widget": "hidden"` on such a property in an option's entry, `uiSchema.oneOf[i].<property>` or `uiSchema.anyOf[i].<property>`, or on the object's own entry beside such option entries, written to hide one of the two copies.
+- In your `uiSchema`: a `ui:layoutGrid` for such an object whose layout leaves out such a property, which rendered through the option's field instead.
+- In your code: a custom field an option's `uiSchema` entry names with `ui:field`, which reads such a property from its `schema` or renders it.
+- In your tests and CSS: selectors or snapshots that expect two fields for such a property under the same id.
+
+```json
+{
+  "type": "object",
+  "properties": { "kind": { "type": "string" } },
+  "oneOf": [
+    { "title": "A", "properties": { "kind": { "const": "a" }, "a": { "type": "string" } } },
+    { "title": "B", "properties": { "kind": { "const": "b" }, "b": { "type": "string" } } }
+  ]
+}
+```
+
+#### Change
+
+The object's field rendered the property, and the option's field rendered it again under the same id ([#6019](https://github.com/rjsf-team/react-jsonschema-form/issues/6019)). Only the object's field renders it now, met with the option's declaration of it: the option's title, bounds and `uiSchema` entry apply, and a list the option declares for it is paired with the object's. Where the options pin it to different values, as a discriminator, it stays editable, and typing another option's value switches to that option. Where every option pins it and one pins several values, as with an `enum`, it renders as a select offering every option's values, and picking another option's value switches to that option. Where an option leaves it free, it renders as an input, which the option's own select offered beside it before. The option's field leaves the property out, and an option that declares nothing else renders no field of its own. Where the shown option sets the property to `false`, in its declaration, a `then` or an `allOf` entry, and no other option declares it, it renders nothing while the data holds no value for it, where the object's field rendered an input before. A value it holds keeps the input, so the value can be cleared.
+
+A property the object's field hides or a grid layout leaves out therefore renders nowhere. The option's `uiSchema` entry now applies to the object's field, so remove the option-level entry that hid the second copy, or it hides the only one:
+
+```diff
+ const uiSchema = {
+-  oneOf: [{ kind: { 'ui:widget': 'hidden' } }, { kind: { 'ui:widget': 'hidden' } }],
+ };
+```
+
+Where `uiSchema.oneOf` or `uiSchema.anyOf` gives the options entries, a `hidden` widget on the object's own entry hid only the object's copy before, and now hides the property wherever the option's entry doesn't name a widget for it. Remove that one too:
+
+```diff
+ const uiSchema = {
+-  kind: { 'ui:widget': 'hidden' },
+   oneOf: [{ a: { 'ui:title': 'A' } }, { b: { 'ui:title': 'B' } }],
+ };
+```
+
+List the property in the grid layout where the option's field rendered it before:
+
+```diff
+ const uiSchema = {
+   'ui:field': 'LayoutGridField',
+-  'ui:layoutGrid': { 'ui:row': { children: ['n'] } },
++  'ui:layoutGrid': { 'ui:row': { children: ['kind', 'n'] } },
+ };
+```
+
+A custom field an option's `uiSchema` entry names with `ui:field` no longer finds such a property in the `schema` it receives, as the object's field renders it. Read the property's value from the object's form data instead, and its declaration from the object's schema, and stop rendering it, or the field renders it a second time.
+
+`retrieveSchema()` handed the selected option returns such a property met with the option's declaration too.
+
+#### Verify
+
+- The property renders once, with the option's title and `uiSchema` entry.
+- Switching options by typing the discriminator's value still works.
+- Tests and snapshots expect one field for the property.
+
 ### Copy shows only from a tuple's last fixed item on
 
 - packages: `@rjsf/core`
@@ -12324,6 +12648,53 @@ A typeless schema with a falsy `const` also changes type: see [A oneOf or anyOf 
 
 - Such fields render an input for their first defined type other than `null`, and their initial data has that type.
 - To let users switch among the listed types, see [The fallback UI renders type lists and unconstrained properties with a type selector](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/fallback-ui-renders-type-lists-with-a-type-selector.md).
+
+### A typed field that allows no value renders nothing
+
+- packages: `@rjsf/core`, `@rjsf/utils`
+- uses: `form`, `utils-api`
+- schema: `defaults`, `refs`
+- affects: `appearance`, `data`
+- related: [field-that-allows-no-value-renders-nothing](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/field-that-allows-no-value-renders-nothing.md), [omit-extra-data-drops-a-rejected-value-no-control-shows](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/omit-extra-data-drops-a-rejected-value-no-control-shows.md), [every-array-item-keeps-its-row-and-value](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/every-array-item-keeps-its-row-and-value.md)
+- source: https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/typed-field-that-allows-no-value-renders-nothing.md
+
+A field with a type whose schema allows no value, such as one a sibling sets to `not: {}`, kept its control; it now renders nothing unless its own value is the cause. Declare the field only where it allows a value, or drop the keyword that rejects every value.
+
+#### Detect
+
+A field's type is the `type` it names, the one its keywords imply, such as `object` for a schema with `properties`, or `string` for one with an `enum`, or its `anyOf`/`oneOf` options.
+
+- In your schema, a field with a type that is `{ "not": {} }`, `{ "not": true }`, a `$ref` to `false` or `{ "allOf": [false] }` beside its type, such as `{ "type": "string", "not": {} }`.
+- In your schema, an object whose `if`, `dependencies` entry or `allOf` entry reading another property sets a typed property to one of those, such as `"then": { "properties": { "x": { "not": {} } } }`.
+- In your schema, a typed field whose `if` is `true` or `{}` with a `then` that allows no value, or whose `if` is `false` with such an `else`.
+- On the rendered page, the field's control no longer shows while its schema allows no value. v6 rendered the control. A `ui:required` on the field no longer reports it missing.
+- On the rendered page, the field no longer starts with its `default` or `const` while it is hidden, and a value it held is dropped once a change of another field hides it. v6 filled and kept these values in the control it rendered.
+- Under [omitExtraData](https://rjsf-team.github.io/react-jsonschema-form/docs/api-reference/form-props#omitextradata), or in a call to `omitExtraData()` or `getUiRequiredErrorSchema()`, the field's value is dropped and its `ui:required` reports nothing.
+- In your code, `getDefaultFormState()` fills no `default` or `const` for such a field the data lacks, beside an `anyOf`/`oneOf` option the object shows too, and for a property only that option gives a type, which its own `then` hides, even where a `title` or `description` outside the option names it.
+- In your code, `retrieveSchema()` returns a typed property a branch sets to `false` as its own schema with `not: {}` beside its keywords, where v6 returned `false`, whether the object declares the property in place or through a `$ref` or an `allOf` entry. It reads the other order alike: a property the object declares `false` itself, which a branch or an `allOf` entry declares with keywords, is returned as that declaration with `not: {}`, where v6 returned `false`. An `anyOf`/`oneOf` option merged from two lists likewise holds a property one of the pair sets to `false` beside the other's declaration of it.
+
+#### Change
+
+A field whose schema allows no value renders nothing, however that is spelled, as a property a branch sets to `false` did in v6. To keep the control while the condition holds, declare the property only in the branch that allows a value, or remove the keyword that rejects every value:
+
+```diff
+ {
+   "type": "object",
+-  "properties": { "m": { "type": "string" }, "x": { "type": "string" } },
++  "properties": { "m": { "type": "string" } },
+   "if": { "properties": { "m": { "const": "on" } }, "required": ["m"] },
+-  "else": { "properties": { "x": { "not": {} } } }
++  "then": { "properties": { "x": { "type": "string" } } }
+ }
+```
+
+#### Verify
+
+- While the condition holds, the field renders nothing, its value is dropped on submit under `omitExtraData`, and a `ui:required` on it doesn't block the submit.
+- Without `omitExtraData`, the form still submits while the condition holds: the field starts with none of its `default` or `const`, and a value typed into it before the condition turned on is dropped.
+- A field whose own value is what its schema rejects, such as a value that makes its own `then` `false`, or that an `if` of its object reads to set it to `false`, keeps its control and its error, and the form blocks the submit until the user corrects the value.
+- An object field whose data decides its schema, such as one with `"if": { "required": ["a"] }, "else": false`, keeps its control while it holds no value, so the user can fill it in.
+- An array item keeps its control and its value whatever its schema allows, since the user can remove its row. See [Every array item keeps its row and its value](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/every-array-item-keeps-its-row-and-value.md).
 
 ### A oneOf or anyOf of constants renders a select, with or without a type
 
@@ -13282,13 +13653,12 @@ A `ui:enumNames` list, or `oneOf`/`anyOf` `uiSchema` entries, named the options 
 #### Detect
 
 - In your schema: a field, or the `items` of a multi-select, with no `enum`, `oneOf` or `anyOf` of constants of its own, whose `if` has a `then` and `else` that list its values.
-- In that schema: no `type`, or one that allows a boolean, an object or an array. A field of any other `type`, such as a string, shows no select of values only its branches list, since [a field holding no value shows neither branch of its if](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/field-holding-no-value-shows-neither-if-branch.md).
 - In your `uiSchema`: a `ui:enumNames` list, or a `oneOf` or `anyOf` list of entries with a `ui:title`, for that field or those `items`.
 - On the rendered page: an option labelled with the name of another, or one at the end of the list that shows its value.
 
 #### Change
 
-Such a select used to offer the options of one branch, and read the names from the start of the list for that branch. It now offers the options of every branch, so the names count through all of them, in the order the schema writes the branches ([#6196](https://github.com/rjsf-team/react-jsonschema-form/pull/6196)). An option a branch lists counts even where the select leaves it out because its value takes the other branch, and one that two branches list counts once. On a boolean, a `ui:enumNames` list names `true` first and `false` second, unless one branch's `enum` lists both. `oneOf` or `anyOf` entries on a boolean name the options of the branch `true` takes first, then those of the branch `false` takes, whichever of them is the `then`.
+Such a select used to offer the options of one branch, and read the names from the start of the list for that branch. It now offers the options of every branch, so the names count through all of them, in the order the schema writes the branches ([#6196](https://github.com/rjsf-team/react-jsonschema-form/pull/6196)). An option a branch lists counts even where the select leaves it out because its value takes the other branch, and one that two branches list counts once. On a boolean, a `ui:enumNames` list names `true` first and `false` second, unless one branch's `enum` lists both.
 
 With this schema, `['Ex', 'Why']` named `x` and `y`. It now names `a` and `x`, so picking Why stores `x` where it stored `y`:
 
@@ -13322,6 +13692,55 @@ Each keyword is counted on its own: `ui:enumNames` names only `enum` values, and
 #### Verify
 
 - Each option shows its own name, and picking it stores the value that name stands for.
+
+### A select offers only the values its schema accepts
+
+- packages: `@rjsf/core`
+- uses: `form`, `custom-widgets`, `markup`
+- schema: `enums`, `any-of-one-of`
+- affects: `experience`, `appearance`, `data`
+- related: [schema-with-anyof-and-oneof-reads-anyof-first](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/schema-with-anyof-and-oneof-reads-anyof-first.md), [boolean-enum-values-labelled-yes-no](https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/boolean-enum-values-labelled-yes-no.md)
+- source: https://rjsf-team.github.io/react-jsonschema-form/docs/migration-guides/v7/select-offers-only-values-its-schema-accepts.md
+
+A select or radio buttons offered every value the field's `enum` or constant options list, or a boolean's Yes and No, and now leave out one that another list, the `const` or a `not` of the field rejects. Remove that keyword to keep the option.
+
+#### Detect
+
+- In your schema: a field with an `enum` or constant `anyOf`/`oneOf` options beside a `const`, a `not` naming one of those values by `const` or `enum`, or a second list of constants that leaves one of them out. The keyword can be the field's own, or come from an `allOf` entry, a `$ref`, or the `then` or `else` of an `if`.
+- In your schema: a `type: 'boolean'` field shown as a select or radio buttons with an `enum`, a `const` or a `not`, with an `if` or without.
+- On the rendered page, in tests or snapshots: a select or radio buttons offer fewer options.
+- In a custom widget: `options.enumOptions` holds fewer options.
+
+#### Change
+
+A select and radio buttons offer each listed value that every list of constants, the `const` and the `not` of the field accept ([#6192](https://github.com/rjsf-team/react-jsonschema-form/issues/6192)). Before, they offered every value of the list the options are read from, and picking one the schema rejects failed validation.
+
+```ts skip-check
+{ type: 'string', enum: ['a', 'b', 'x'], not: { const: 'b' } } // offered a, b, x. Now a, x
+{ type: 'string', enum: ['a', 'b', 'x'], const: 'a' } // offered a, b, x. Now a
+{ type: 'string', enum: ['a', 'b', 'x'], oneOf: [{ const: 'a' }, { const: 'b' }] } // offered a, b, x. Now a, b
+{ type: 'boolean', enum: [true], oneOf: [{ const: true, title: 'On' }, { const: false, title: 'Off' }] } // offered On, Off. Now On
+{ type: 'boolean', not: { const: false } } // radio buttons offered Yes, No. Now Yes
+```
+
+A value the field holds stays offered while the form is shown, so the user can see it and change it, and it fails validation as before. A keyword that lists no values, such as `minLength` or `pattern`, leaves out no option. The field keeps the widget its lists gave it, so a boolean with two constant options is still a select where its `enum` allows one of them.
+
+Where the field has an `if`, each option is checked against the branch its own value takes, so the select offers the options of every branch.
+
+To keep offering a value, remove the keyword that rejects it, or list the value in each list:
+
+```diff
+-{ "type": "string", "enum": ["a", "b", "x"], "not": { "const": "b" } }
++{ "type": "string", "enum": ["a", "b", "x"] }
+```
+
+See [Enumerated values](https://rjsf-team.github.io/react-jsonschema-form/docs/json-schema/single#enumerated-values) for the rule.
+
+#### Verify
+
+- Each select and group of radio buttons offers the options you expect, and every option it offers passes validation where no other keyword rejects it.
+- A form opened on stored data that holds a rejected value still shows that value selected.
+- Tests and snapshots that counted or matched the options are updated and pass.
 
 ### An anyOf or oneOf field keeps the option the user selected
 
